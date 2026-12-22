@@ -78,9 +78,25 @@ main{display:grid;grid-template-columns:min(39vw,350px) var(--w);grid-template-r
 #map{grid-area:1/2/3/3}header,footer{width:100%}header{align-self:end}footer{align-self:start}#health{width:85px}h1{font-size:17px}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+#team{display:flex;gap:6px;flex:none}
+#team button{width:clamp(72px,21vw,100px);padding:4px 2px;background:#102e2a;color:#fff4d8;border:2px solid transparent;border-radius:11px;font-size:12px;min-height:50px}
+#team button.chosen{border-color:#ffdf72;background:#225643}
+#team button.spent{opacity:.63}
+#team strong{display:block;font-size:11px;margin-top:3px}
+#team i{display:block;height:4px;margin:4px 7px 0;background:#071e17}
+#team i b{height:100%;display:block}
+header h1{font-size:clamp(14px,4vw,20px)}
+header small{letter-spacing:.5px;font-size:9px}
+#tiles .swing{background:#ffde7477;box-shadow:inset 0 0 0 2px #ffef85}
+.unit.used{filter:saturate(.45) brightness(.85)}
+.shot{position:absolute;width:20%;height:10%;z-index:10;pointer-events:none;display:grid;place-items:center}
+.shot b{display:block;width:34%;aspect-ratio:1;border-radius:50%;background:radial-gradient(white 10%,#86fbff 35%,#9b50f0 70%);box-shadow:0 0 8px white,0 0 15px #8f20ee}
+.shot svg{width:85%;height:85%}
+#msg{font-size:13px}
+@media(max-width:365px),(orientation:landscape) and (max-height:600px){header{gap:4px}header h1{font-size:14px}#team button{width:68px}#pause{width:38px}#team{gap:3px}}
 </style></head>
 <body><main>
-<header><div><small>Level 1 · De beek</small><h1>Vouwridders</h1></div><div id="health"><b>♥</b> <span id="life"></span> HP<div><span id="hp"></span></div></div><button class="btn" id="pause" aria-label="Pauze en uitleg">Ⅱ</button></header>
+<header><div><small>Level 1 · De beek</small><h1>Vouwridders</h1></div><div id="team"><button id="h0"></button><button id="h1"></button></div><button class="btn" id="pause" aria-label="Pauze en uitleg">Ⅱ</button></header>
 <div id="map"><div id="land"></div><div id="tiles"></div><div id="pieces"></div></div>
 <footer><div id="msg" aria-live="polite"></div><div class="controls"><button id="undo" class="btn">Stap terug</button><button id="end" class="btn gold">Beurt klaar</button></div></footer>
 </main><dialog id="menu"></dialog>
@@ -115,7 +131,35 @@ return svg(`<ellipse cx="49" cy="82" rx="38" ry="9" fill="#38261645"/>
 <path fill="${mid}" d="M12 60L26 54V80L15 73Z"/>
 <path fill="#ffd867" d="${enemy?'M17 61L26 67L35 61L33 69L26 75L19 69Z':'M25 57L29 64L36 66L29 69L26 77L23 69L16 66L23 64Z'}"/>`)
 }
-const water=[10,11,15,23,24,29,30,35,36],crates=[13,21,32,39],blocked=new Set([...water,...crates])
+function sprite(role){
+ if(role==='bow')return svg(`<ellipse cx="49" cy="82" rx="38" ry="9" fill="#38261645"/>
+ <path stroke="#fff4d8" stroke-width="5" stroke-linejoin="round" fill="#86352b" d="M12 66L19 48L14 24L43 5L70 20L80 50L69 56L75 83H54L46 76L39 84H17L24 68Z"/>
+ <path fill="#dc5037" d="M17 45L17 25L43 7L69 22L76 49L52 62L69 75L16 73L27 57Z"/>
+ <path fill="#ff8744" d="M18 42L18 26L44 9L55 24L36 24Z"/>
+ <path fill="#351e29" d="M23 41L44 22L66 39L62 50L44 57L26 51Z"/>
+ <path fill="#ffe490" d="M30 37L40 41V48L32 46ZM49 41L59 37L57 46L49 48Z"/>
+ <path fill="#ffbe47" d="M24 50L46 57L64 51L57 61L43 64Z"/>
+ <path d="M20 66L66 70" stroke="#57302b" stroke-width="6"/>
+ <path d="M60 22Q105 52 60 81" fill="none" stroke="#fff5ce" stroke-width="12"/>
+ <path d="M60 22L52 53L60 81" fill="none" stroke="#fff5ce" stroke-width="3"/>
+ <path d="M60 22Q105 52 60 81" fill="none" stroke="#994e22" stroke-width="6"/>
+ <path fill="#ffdd70" stroke="#4d291b" stroke-width="2" d="M37 51H81V45L97 54L81 62V56H37Z"/>`)
+ if(role==='mage')return svg(`<ellipse cx="50" cy="82" rx="39" ry="9" fill="#38261645"/>
+ <path fill="#502c73" stroke="#fff1cd" stroke-width="5" stroke-linejoin="round" d="M11 68L20 39L7 35L27 25L38 4L69 12L55 17L67 26L83 34L70 39L75 67L62 64L74 82H16L29 65Z"/>
+ <path fill="#ea793d" d="M24 32L18 55L11 66L30 62L43 47L64 69L72 66L66 31Z"/>
+ <path fill="#9250cc" d="M35 52H57L72 80H20Z"/>
+ <path fill="#cf8ef6" d="M43 58L28 79H50Z"/>
+ <path fill="#ffdfaa" d="M26 31L65 32L63 47L53 56L37 55L26 47Z"/>
+ <path fill="#41203a" d="M30 40H38V48H33ZM53 40H61L58 48H53Z"/>
+ <path fill="#b35132" d="M23 31L28 40L42 34L38 40L61 34L65 41L68 30Z"/>
+ <path fill="#9c65e5" d="M11 34L29 26L39 6L64 12L51 14L64 27L79 33Z"/>
+ <path fill="#ffce55" d="M28 22L59 20L64 27L25 29ZM45 51L49 57L56 59L49 62L45 69L42 62L35 59L42 57Z"/>
+ <path fill="#fff5ca" d="M39 7L53 12L41 13L33 22Z"/>
+ <path stroke="#fff6d3" stroke-width="9" d="M83 47L74 84"/><path stroke="#884527" stroke-width="5" d="M83 47L74 84"/>
+ <circle cx="83" cy="43" r="12" fill="#65eaff" stroke="#fff8d8" stroke-width="4"/><circle cx="80" cy="39" r="4" fill="white"/>`)
+ return figure(role==='sword')
+}
+const water=[15,20,29,34],crates=[16,33],blocked=new Set([...water,...crates])
 function terrain(i){
  let x=i%5,y=Math.floor(i/5),seed=(i*137+59)%97
  if(water.includes(i)){
@@ -130,8 +174,15 @@ function terrain(i){
 const cells=range(50),col=p=>p%5,row=p=>Math.floor(p/5)
 const distance=(a,b)=>Math.abs(col(a)-col(b))+Math.abs(row(a)-row(b))
 const near=p=>[p-5,p-1,p+1,p+5].filter(n=>n>=0&&n<50&&distance(p,n)===1)
-let units,hero,phase,turn,moved,origin,inspect,active,busy=false
-const alive=()=>units.filter(u=>u.hp>0),foes=()=>alive().filter(u=>u.id),at=p=>alive().find(u=>u.pos===p)
+let units,hero,phase,turn,inspect,active,busy=false
+const alive=()=>units.filter(u=>u.hp>0),foes=()=>alive().filter(u=>u.enemy),allies=()=>alive().filter(u=>!u.enemy),at=p=>alive().find(u=>u.pos===p)
+function init(){
+ units=[['Ridder','knight',47,2,3],['Mira','mage',46,3,3],['Zwaardvechter','sword',7,1,1],['Boogschutter','bow',1,2,1],['Boogschutter','bow',3,2,1]].map(([name,role,pos,reach,power],id)=>{
+ let enemy=id>=2,max=enemy?6:10
+ return {id,name,role,pos,reach,power,enemy,max,hp:max,used:false,origin:pos}
+ })
+ hero=units[0];turn=1;phase='player';active=0;inspect=null;busy=false
+}
 function paths(u,limit=2){
  const found=new Map([[u.pos,[]]])
  for(const [p,steps] of found){
@@ -140,18 +191,33 @@ function paths(u,limit=2){
  }
  return found
 }
-function pursuit(u){
- const moves=paths(u,50)
- let best=null
- for(const p of near(hero.pos)){
- let route=moves.get(p)
- if(route&&(!best||route.length<best.length))best=route
+function ray(u,p,d){
+ let out=[]
+ for(let i=1;i<=u.reach;i++){
+ let n=p+i*d
+ if(n<0||n>=50||distance(p,n)!==i||crates.includes(n))break
+ out.push(n)
+ let obj=at(n)
+ if(obj&&obj!==u&&u.role!=='knight')break
  }
- return best?best.slice(0,2):[]
+ return out
 }
-function init(){
- units=[47,1,7,3].map((pos,id)=>({pos,id,hp:id?6:10,max:id?6:10}))
- hero=units[0];turn=1;phase='player';moved=false;origin=47;active=0;inspect=null;busy=false
+function shots(u,p=u.pos){return [-5,5,-1,1].flatMap(d=>ray(u,p,d))}
+function hits(u,t){
+ if(!t||t.enemy===u.enemy||!shots(u).includes(t.pos))return []
+ if(u.role!=='knight')return [t]
+ let d=Math.sign(t.pos-u.pos)*(col(t.pos)===col(u.pos)?5:1)
+ return ray(u,u.pos,d).map(at).filter(v=>v?.enemy)
+}
+function plan(u){
+ let options=[]
+ for(let [p,path] of paths(u,50)){
+ for(let t of allies())if(shots(u,p).includes(t.pos))options.push({t,path,dist:distance(p,t.pos)})
+ }
+ options.sort((a,b)=>Math.max(0,a.path.length-2)-Math.max(0,b.path.length-2)||b.dist-a.dist||a.path.length-b.path.length||a.t.hp-b.t.hp)
+ if(options.length)return options[0].path.slice(0,2)
+ let score=p=>Math.min(...allies().map(t=>distance(p,t.pos)))
+ return [...paths(u)].sort((a,b)=>score(a[0])-score(b[0]))[0][1]
 }
 const sleep=ms=>new Promise(r=>setTimeout(r,ms))
 function place(el,pos){el.style.left=col(pos)*20+'%';el.style.top=row(pos)*10+'%'}
@@ -159,90 +225,116 @@ function setup(){
  $('menu').close();init()
  $('land').innerHTML=cells.map(i=>'<div class="terrain">'+terrain(i)+'</div>').join('')
  $('tiles').innerHTML=cells.map(i=>'<button data-pos="'+i+'"></button>').join('')
- $('pieces').innerHTML=units.map(u=>'<div id="u'+u.id+'" class="unit">'+figure(u.id)+'<i style="--seg:'+100/u.max+'%"><span id="bar'+u.id+'"></span></i></div>').join('')
+ $('pieces').innerHTML=units.map(u=>'<div id="u'+u.id+'" class="unit">'+sprite(u.role)+'<i style="--seg:'+100/u.max+'%"><span id="bar'+u.id+'"></span></i></div>').join('')
  paint()
 }
 function paint(message){
  const playing=phase==='player'&&!busy,sel=inspect||hero
- let reachable=playing&&(!moved||inspect)?paths(sel):new Map([[sel.pos,[]]])
- const threat=new Set()
- if(inspect)for(const p of reachable.keys())for(const n of near(p))if(!blocked.has(n))threat.add(n)
+ let reachable=playing&&(inspect||hero.origin===hero.pos)?paths(sel):new Map([[sel.pos,[]]])
+ let threat=new Set()
+ if(inspect)for(let p of reachable.keys())for(let n of shots(sel,p))if(!blocked.has(n))threat.add(n)
+ let targets=foes().filter(t=>hits(hero,t).length)
  for(let p of cells){
- let el=$('tiles').children[p],unit=at(p),target=unit?.id>0&&distance(hero.pos,p)===1
- el.className=!playing?'':inspect?(sel.pos===p?'active':reachable.has(p)?'enemyRange':threat.has(p)?'danger':''):p===hero.pos?'active':target?'target':reachable.has(p)?'reach':''
- el.setAttribute('aria-label',(unit?(unit.id?'Vijand '+unit.id:'Held')+' '+unit.hp+' HP':water.includes(p)?'Water':crates.includes(p)?'Kist':reachable.has(p)?'Verplaatsen':'Gras')+', kolom '+(col(p)+1)+', rij '+(row(p)+1))
+ let el=$('tiles').children[p],unit=at(p)
+ el.className=!playing?'':inspect?(sel.pos===p?'active':reachable.has(p)?'enemyRange':threat.has(p)?'danger':''):p===hero.pos?'active':targets.includes(unit)?'target':reachable.has(p)?'reach':shots(hero).includes(p)&&!blocked.has(p)?'swing':''
+ el.setAttribute('aria-label',(unit?unit.name+' '+unit.hp+' HP':water.includes(p)?'Water':crates.includes(p)?'Kist':reachable.has(p)?'Verplaatsen':'Gras')+', kolom '+(col(p)+1)+', rij '+(row(p)+1))
  }
  for(let u of units){
- const el=$('u'+u.id);el.hidden=!u.hp;place(el,u.pos);el.classList.toggle('current',u.id===active)
- const bar=$('bar'+u.id);bar.style.width=100*u.hp/u.max+'%';bar.style.background=u.id?'#ff634d':'#65f2eb'
- }
- $('life').textContent=hero.hp+' / 10';$('hp').style.width=hero.hp*10+'%'
+ const el=$('u'+u.id);el.hidden=!u.hp;place(el,u.pos);el.classList.toggle('current',u.id===active);el.classList.toggle('used',u.used)
+ const bar=$('bar'+u.id);bar.style.width=100*u.hp/u.max+'%';bar.style.background=u.enemy?'#ff634d':u.id?'#dca1ff':'#65f2eb'
+ if(!u.enemy){
+ let btn=$('h'+u.id)
+ btn.disabled=!playing||!u.hp||u.used
+ btn.className=(u===hero&&playing?'chosen ':'')+(u.used?'spent':'')
+ btn.innerHTML=u.name+'<strong>'+(u.hp?u.hp+' / 10'+(u.used?' ✓':' HP'):'Verslagen')+'</strong><i><b style="background:'+bar.style.background+';width:'+u.hp*10+'%"></b></i>'
+ }}
  $('undo').textContent=inspect?'Sluiten':'Stap terug'
- $('undo').disabled=!playing||(!moved&&!inspect)
+ $('undo').disabled=!playing||(!inspect&&hero.pos===hero.origin)
  $('end').disabled=!playing||!!inspect
+ $('end').textContent=allies().filter(u=>!u.used).length>1?'Pas met '+hero.name:'Beurt klaar'
  $('pause').disabled=!playing
- let nearby=foes().some(u=>distance(u.pos,hero.pos)===1)
- let hint=inspect?'Oranje is lopen, rood is aanvalsbereik.':nearby?'Tik op een rode vijand om aan te vallen.':moved?'Geen vijand naast je. Rond je beurt af.':'Tik op een blauw vak om te lopen.'
- $('msg').innerHTML='<small>'+(inspect?'Vijand '+inspect.id+' · '+inspect.hp+' / 6 HP':(phase==='enemy'?'Vijanden':'Beurt '+turn)+' · '+foes().length+' van 3 over')+'</small>'+(message||hint)
+ let hint=inspect?'Oranje is lopen, rood is extra bereik.':targets.length?'Tik op een rood omlijnde vijand.':hero.origin!==hero.pos?'Geen doel binnen bereik. Pas of ga terug.':'Blauw is lopen. Geel is aanvalsbereik.'
+ $('msg').innerHTML='<small>'+(inspect?inspect.name+' · '+inspect.hp+' / 6 HP · Bereik '+inspect.reach:phase==='enemy'?'Vijanden · '+foes().length+' over':'Beurt '+turn+' · '+hero.name+' · Bereik '+hero.reach)+'</small>'+(message||hint)
 }
 async function walk(u,path){
  for(const p of path){u.pos=p;place($('u'+u.id),p);await sleep(175)}
 }
-async function strike(a,b){
- if(distance(a.pos,b.pos)!==1||!a.hp||!b.hp)return
- let dx=(col(b.pos)-col(a.pos))*36,dy=(row(b.pos)-row(a.pos))*36
- let amount=a.id?1:3
- paint(a.id?'Vijand '+a.id+' valt aan!':'Je valt aan!')
- $('u'+a.id).animate?.([{transform:'none'},{transform:'translate('+dx+'%,'+dy+'%)',offset:.45},{transform:'none'}],300)
+async function strike(a,t){
+ let victims=hits(a,t)
+ if(!victims.length)return
+ let dx=col(t.pos)-col(a.pos),dy=row(t.pos)-row(a.pos)
+ let projectile=a.role==='mage'||a.role==='bow'
+ paint(a.name+' valt aan!')
+ if(projectile){
+ let el=document.createElement('div');el.className='shot';place(el,a.pos)
+ el.innerHTML=a.role==='mage'?'<b></b>':svg('<g transform="rotate('+(Math.atan2(dy,dx)*180/Math.PI)+' 50 50)"><path d="M10 50H87" stroke="#fff1ce" stroke-width="10"/><path fill="#62381d" d="M5 38L25 46H70V32L99 50L70 68V54H25L5 62L13 50Z"/></g>')
+ $('pieces').append(el)
+ el.animate?.([{transform:'none'},{transform:'translate('+dx*100+'%,'+dy*100+'%)'}],{duration:320,fill:'forwards'})
+ await sleep(320);el.remove()
+ }else{
+ $('u'+a.id).animate?.([{transform:'none'},{transform:'translate('+Math.sign(dx)*38+'%,'+Math.sign(dy)*38+'%)',offset:.45},{transform:'none'}],300)
  await sleep(130)
- b.hp=Math.max(0,b.hp-amount)
- let hit=document.createElement('div');hit.className='damage';hit.textContent='−'+amount;place(hit,b.pos);$('pieces').append(hit)
+ }
+ let labels=[]
+ for(let b of victims){
+ b.hp=Math.max(0,b.hp-a.power)
+ let hit=document.createElement('div');hit.className='damage';hit.textContent='−'+a.power;place(hit,b.pos);$('pieces').append(hit);labels.push(hit)
  $('u'+b.id).animate?.([{filter:'brightness(3)'},{filter:'brightness(1)'}],240)
- paint(b.hp?('Nog '+b.hp+' HP voor '+(b.id?'vijand '+b.id:'je held')+'.'):(b.id?'Vijand verslagen!':'Je held is verslagen.'))
- await sleep(505);hit.remove()
+ }
+ paint(victims.length===2?'Dubbele treffer!':t.hp?t.name+' heeft nog '+t.hp+' HP.':t.name+' is verslagen.')
+ await sleep(490);labels.forEach(el=>el.remove())
 }
 function finish(win){
  phase='finished';busy=false;paint(win?'Gewonnen!':'Verslagen')
- $('menu').innerHTML=figure(win?0:1)+'<small>De beek · Level 1</small><h2>'+(win?'Overwinning!':'Verslagen')+'</h2><p>'+(win?'Alle drie de vijanden zijn verslagen in '+turn+' beurten. Je hebt nog '+hero.hp+' HP over.':'Probeer de vijanden één voor één tussen de kisten op te vangen.')+'</p><button class="btn gold" onclick="setup()">Opnieuw spelen</button>'
+ $('menu').innerHTML=sprite(win?allies()[0].role:'sword')+'<small>De beek · Level 1</small><h2>'+(win?'Overwinning!':'Verslagen')+'</h2><p>'+(win?'Alle drie de vijanden zijn verslagen in '+turn+' beurten. '+units[0].name+' heeft '+units[0].hp+' HP en Mira heeft '+units[1].hp+' HP.':'Probeer met Mira van een afstand aan te vallen terwijl de ridder voorop loopt.')+'</p><button class="btn gold" onclick="setup()">Opnieuw spelen</button>'
  $('menu').showModal()
 }
-async function opponents(){
- busy=true;phase='enemy';inspect=null;active=-1;paint('De tegenstanders zijn aan zet.')
- await sleep(350)
+function select(u){
+ if(!u||u.used||u.enemy||!u.hp)return
+ hero=u;active=u.id;inspect=null;paint()
+}
+async function complete(){
+ hero.used=true;inspect=null
+ if(!foes().length)return finish(true)
+ let next=allies().find(u=>!u.used)
+ if(next){busy=false;select(next);return}
+ busy=true;phase='enemy';active=-1;paint('De tegenstanders zijn aan zet.')
+ await sleep(300)
  for(let u of foes()){
- active=u.id;paint('Vijand '+u.id+' is aan zet.')
- let path=pursuit(u)
- await walk(u,path)
- if(distance(u.pos,hero.pos)===1)await strike(u,hero)
- if(!hero.hp)return finish(false)
- await sleep(205)
+ active=u.id;paint(u.name+' is aan zet.')
+ await walk(u,plan(u))
+ let t=allies().filter(t=>hits(u,t).length).sort((a,b)=>a.hp-b.hp)[0]
+ if(t)await strike(u,t)
+ if(!allies().length)return finish(false)
+ await sleep(180)
  }
- turn++;origin=hero.pos;moved=false;active=0;phase='player';busy=false;paint()
+ turn++;phase='player';busy=false
+ for(let u of allies()){u.used=false;u.origin=u.pos}
+ select(allies()[0])
 }
 function ready(){return !busy&&phase==='player'&&!$('menu').open}
 async function tap(p){
  if(!ready())return
  if(inspect){inspect=null;paint();return}
  let u=at(p)
- if(u?.id){
- if(distance(hero.pos,p)!==1){inspect=u;paint();return}
- busy=true;await strike(hero,u)
- if(!foes().length)return finish(true)
- return opponents()
+ if(u?.enemy){
+ if(!hits(hero,u).length){inspect=u;paint();return}
+ busy=true;await strike(hero,u);return complete()
  }
- if(u===hero){paint('Je kunt 2 stappen lopen en 1 vak aanvallen.');return}
- if(blocked.has(p)){paint(water.includes(p)?'Je kunt niet door het water.':'De kist blokkeert dit vak.');return}
- if(moved){paint('Je hebt al gelopen. Tik op Stap terug om te wijzigen.');return}
+ if(u){if(u.used)return paint('Deze held is volgende ronde weer aan zet.');select(u);return}
+ if(blocked.has(p)){paint('Dit vak is geblokkeerd.');return}
+ if(hero.pos!==hero.origin){paint('Je hebt al gelopen. Tik op Stap terug.');return}
  let path=paths(hero).get(p)
  if(!path){paint('Kies een blauw vak binnen 2 stappen.');return}
- busy=true;paint('Je held loopt…');await walk(hero,path);moved=true;busy=false;paint()
+ busy=true;paint(hero.name+' loopt…');await walk(hero,path);busy=false;paint()
 }
 $('tiles').onclick=e=>{let b=e.target.closest('button');if(b)tap(Number(b.dataset.pos))}
-$('end').onclick=()=>{if(ready()&&!inspect)opponents()}
-$('undo').onclick=()=>{if(!ready())return;if(inspect)inspect=null;else if(moved){hero.pos=origin;moved=false}paint()}
+for(let id of [0,1])$('h'+id).onclick=()=>{if(ready())select(units[id])}
+$('end').onclick=()=>{if(ready()&&!inspect)complete()}
+$('undo').onclick=()=>{if(!ready())return;if(inspect)inspect=null;else if(!at(hero.origin))hero.pos=hero.origin;else if(hero.pos!==hero.origin)return paint('Het oorspronkelijke vak is bezet.');paint()}
 $('pause').onclick=()=>{
  if(!ready())return
- $('menu').innerHTML=figure(0)+'<small>Level 1 · De beek</small><h2>Vouwridders</h2><p>Versla de drie rode ridders. Tik op een blauw vak om maximaal twee stappen te lopen. Water en kisten blokkeren de weg.</p><p>Tik op een vijand direct naast je om aan te vallen. Dat kan alleen recht vooruit, achteruit of opzij. Je slag kost de vijand 3 HP en sluit je beurt af.</p><p>Elke vijand loopt maximaal twee stappen en doet 1 schade. Tik op een vijand op afstand om zijn bereik te zien.</p><button class="btn gold" onclick="$(\'menu\').close()">Verder spelen</button><button class="plain" onclick="setup()">Opnieuw beginnen</button>'
+ $('menu').innerHTML=sprite('mage')+'<small>Level 1 · De beek</small><h2>Vouwridders</h2><p>Tik op een held of op de naam bovenaan om te wisselen. Elke held mag twee stappen lopen en één keer aanvallen. Aanvallen of passen sluit de actie van die held af.</p><p>De ridder raakt beide vakken recht voor zijn zwaard. Mira vuurt een magische bol op één vijand tot drie vakken ver. Beiden doen 3 schade.</p><p>Daarna spelen alle vijanden. De zwaardvechter heeft bereik 1 en de boogschutters bereik 2. Elke treffer kost 1 HP.</p><p>Alle aanvallen gaan recht over een rij of kolom. Kisten blokkeren aanvallen. Pijlen en bollen stoppen bij de eerste figuur. Je wint als alle vijanden weg zijn.</p><button class="btn gold" onclick="$(\'menu\').close()">Verder spelen</button><button class="plain" onclick="setup()">Opnieuw beginnen</button>'
  $('menu').showModal()
 }
 $('menu').oncancel=e=>{if(phase==='finished')e.preventDefault()}
