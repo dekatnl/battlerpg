@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="nl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Vouwridders">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#183c38">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="icon" href="apple-touch-icon.png">
+<title>Vouwridders · De beek</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+:root{--ink:#322924;--paper:#fff1ce;--safe:calc(env(safe-area-inset-top) + env(safe-area-inset-bottom));--h:calc(100dvh - var(--safe));--w:min(93vw,460px,(var(--h) - 190px)/2)}
+body{margin:0;overflow:hidden;background:radial-gradient(ellipse at 50% 45%,#3b7863,#163b35 75%);color:var(--ink);font:700 15px/1.2 ui-rounded,'Trebuchet MS',system-ui,sans-serif}
+body:after{content:'';position:fixed;inset:0;pointer-events:none;opacity:.14;mix-blend-mode:overlay;background:url("data:image/svg+xml,%3Csvg viewBox='0 0 170 170' xmlns='http://www.w3.org/2000/svg' width='170' height='170'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.72' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23fff' filter='url(%23n)' d='M0 0h170v170H0z'/%3E%3C/svg%3E")}
+main{height:100vh;height:100dvh;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
+header,footer{width:min(94vw,465px);display:flex;align-items:center;gap:9px}
+header{height:56px;color:var(--paper)}
+header>div{flex:1}
+h1,h2,p{margin:0}
+h1{font-size:clamp(18px,5vw,24px);font-weight:1000;letter-spacing:-.7px}
+small{display:block;font-size:10px;font-weight:900;letter-spacing:1.6px;text-transform:uppercase}
+header small{color:#ffdc81}
+button{color:inherit;cursor:pointer;font:inherit;border:none}
+.btn{background:var(--paper);color:var(--ink);border-radius:11px 8px 13px 9px;min-height:46px;box-shadow:0 4px #b58b55,0 6px 6px #0004;padding:0 12px;font-weight:900}
+.btn:active{translate:0 3px;box-shadow:0 1px #86683d}
+.btn:disabled{opacity:.52;cursor:default}
+#pause{font-size:19px;width:45px;padding:0}
+#health{background:#102e2a;padding:7px 10px;border-radius:12px;width:103px;flex:none;font-size:13px;text-align:center}
+#health b{color:#ff9870}
+#health div{margin-top:5px;height:7px;background:#091d1a;border-radius:7px;overflow:hidden}
+#hp{display:block;height:100%;background:#aada5d;transition:width .25s}
+#map{width:var(--w);height:calc(var(--w)*2);position:relative;isolation:isolate;border-radius:4px;box-shadow:0 0 0 5px #f4d395,0 0 0 7px #b78955,0 6px 0 7px #735339,0 15px 19px #061e20aa;background:#a5c865;touch-action:none}
+#map:after{content:'';position:absolute;inset:0;background:inherit;background-image:url("data:image/svg+xml,%3Csvg width='140' height='140' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='a'%3E%3CfeTurbulence baseFrequency='.48' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath filter='url(%23a)' d='M0 0h140v140H0z'/%3E%3C/svg%3E");mix-blend-mode:multiply;opacity:.2;z-index:6;pointer-events:none}
+#land,#tiles,#pieces{position:absolute;inset:0;display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(10,1fr)}
+#pieces{display:block;pointer-events:none;z-index:4}
+#tiles button{position:relative;border:0;padding:0;background:none;touch-action:manipulation}
+#tiles button:focus-visible{outline:3px solid white;z-index:8}
+#tiles .reach{background:#3abbff99;box-shadow:inset 0 0 0 1.5px #ecfeffb3}
+#tiles .reach:after{content:'';width:14%;aspect-ratio:1;position:absolute;inset:0;margin:auto;background:#fff9da;transform:rotate(45deg);box-shadow:1px 1px #036499}
+#tiles .danger{background:#fa65438c;box-shadow:inset 0 0 0 1.5px #ffdcc4}
+#tiles .enemyRange{background:#fbb143a8}
+#tiles .target{background:#f45333b3;outline:3px solid #fff3ac;outline-offset:-4px;animation:pulse .7s ease infinite alternate}
+#tiles .active{box-shadow:inset 0 0 0 3px #fff3a6;background:#fed95b80}
+#tiles .route{background:#fff69b99}
+.terrain{min-width:0;min-height:0;position:relative;box-shadow:inset -1px -1px #3157294d,inset 1px 1px #faffb052}
+svg{display:block;width:100%;height:100%;overflow:visible}
+.unit{position:absolute;width:20%;height:10%;transition:left .16s linear,top .16s linear;filter:drop-shadow(1px 3px 1px #432b2166)}
+.unit svg{transform-origin:50% 90%}
+.unit.current svg{animation:bob 1.3s infinite alternate ease-in-out}
+.unit i{position:absolute;left:15%;bottom:3%;height:8%;width:70%;border:1px solid #372823;border-radius:4px;background:#49382b;overflow:hidden}
+.unit i span{display:block;height:100%;transition:width .2s}
+.unit i:after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(to right,transparent 0 calc(var(--seg) - 1px),#39291966 calc(var(--seg) - 1px) var(--seg))}
+.damage{position:absolute;z-index:9;color:#fff4d9;text-shadow:0 2px #8a1b13,0 0 4px #672619;font-size:24px;font-weight:1000;pointer-events:none;animation:damage .7s forwards}
+@keyframes damage{to{transform:translateY(-42px) scale(1.3);opacity:0}}
+@keyframes bob{to{transform:translateY(-3%) rotate(2deg)}}
+@keyframes pulse{to{outline-color:#ff8c52;outline-offset:-1px}}
+.ripple{animation:ripple 2.4s ease-in-out infinite alternate}
+@keyframes ripple{to{transform:translate(6px,3px);opacity:.45}}
+footer{flex-direction:column;gap:8px;color:var(--paper);margin-top:6px}
+#msg{min-height:36px;font-size:14px;text-align:center;display:grid;align-content:center}
+#msg small{color:#ffdc81;margin-bottom:3px}
+.controls{width:100%;display:flex;gap:9px}
+.controls>*{flex:1;padding:0 6px;font-size:14px}
+.gold{background:#ffcd50;box-shadow:0 4px #c57d2f,0 6px 6px #0003}
+dialog{background:var(--paper);color:var(--ink);max-height:90dvh;border:0;width:min(90vw,370px);padding:22px;border-radius:22px 13px 24px 12px;box-shadow:0 8px #b38855,0 24px 40px #0006;text-align:center}
+dialog::backdrop{background:#052622c9;backdrop-filter:blur(4px)}
+dialog h2{font-size:29px;font-weight:1000;letter-spacing:-1px}
+dialog p{line-height:1.45;font-weight:600;font-size:15px;margin-top:12px;text-align:left}
+dialog svg{width:90px;height:90px;margin:auto}
+dialog .btn{width:100%;margin-top:14px}
+dialog .plain{background:none;min-height:44px;margin-top:8px}
+dialog small{color:#8f5228;margin:6px 0}
+@media(orientation:landscape) and (max-height:600px){
+:root{--w:min(44vw,(var(--h) - 32px)/2)}
+main{display:grid;grid-template-columns:min(39vw,350px) var(--w);grid-template-rows:auto auto;align-content:center;column-gap:5vw;row-gap:30px}
+#map{grid-area:1/2/3/3}header,footer{width:100%}header{align-self:end}footer{align-self:start}#health{width:85px}h1{font-size:17px}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head>
+<body><main>
+<header><div><small>Level 1 · De beek</small><h1>Vouwridders</h1></div><div id="health"><b>♥</b> <span id="life"></span> HP<div><span id="hp"></span></div></div><button class="btn" id="pause" aria-label="Pauze en uitleg">Ⅱ</button></header>
+<div id="map"><div id="land"></div><div id="tiles"></div><div id="pieces"></div></div>
+<footer><div id="msg" aria-live="polite"></div><div class="controls"><button id="undo" class="btn">Stap terug</button><button id="end" class="btn gold">Beurt klaar</button></div></footer>
+</main><dialog id="menu"></dialog>
+<script>
+'use strict'
+const $=id=>document.getElementById(id),range=n=>Array.from({length:n},(_,i)=>i)
+const svg=s=>'<svg viewBox="0 0 100 100" aria-hidden="true">'+s+'</svg>'
+function figure(enemy){
+let dark=enemy?'#773139':'#06546f',mid=enemy?'#cb4836':'#098fab',light=enemy?'#fc7951':'#50d5da'
+return svg(`<ellipse cx="49" cy="82" rx="38" ry="9" fill="#38261645"/>
+<g stroke="#fff4d8" stroke-width="4" stroke-linejoin="round" paint-order="stroke">
+<path fill="${dark}" d="M22 51L19 17L31 24L36 12L45 18L67 19L85 9L79 48L89 67L77 76L74 86H54L49 78L43 86H22L23 73L12 65Z"/>
+<path fill="#533426" d="M23 70H43V85H20ZM56 70H74L78 85H56Z"/>
+<path fill="${mid}" d="M29 46H70L79 74L49 79L20 72Z"/>
+<path fill="#36283c" d="M19 30L80 28L78 51L65 62H34L21 51Z"/>
+<path fill="${enemy?'#fbd264':'#fa5c39'}" d="M35 54L9 48L18 60L6 66L30 66L49 71L68 62L69 56L48 60Z"/>
+<path fill="${enemy?'#f7daa3':'#d6432c'}" d="M42 20L30 5L13 3L22 15Z"/>
+</g>
+<path fill="${enemy?'#ffcd72':'#fff4c4'}" d="M34 39L42 42V51L35 50ZM57 42L65 39L64 50L57 51Z"/>
+<path fill="${mid}" stroke="#fff4d8" stroke-width="3" stroke-linejoin="round" d="${enemy?'M17 39L15 10L32 20L50 12L68 20L84 10L81 39L70 56L71 34L50 42L28 34L30 56Z':'M17 48L19 25L31 13L50 8L69 13L81 26L83 48L72 56L72 33L50 40L28 33L28 56Z'}"/>
+<path fill="${light}" d="M20 30L34 16L49 11L49 35Z"/>
+<path fill="${dark}" d="M50 35L78 30L69 16L78 26Z"/>
+<path fill="#ffce50" d="M45 10L52 9L56 30L50 38L45 30Z"/>
+<path fill="#fff5da" d="M50 12L52 29L48 25Z"/>
+<path fill="#392f30" d="M30 68L65 70V76L30 74Z"/>
+<path fill="#edb442" d="M43 67H54V77H43Z"/>
+<g stroke="#fff6da" stroke-width="3" stroke-linejoin="round">
+<path fill="#acbec3" d="M68 66L86 36L95 32L94 45L75 70Z"/>
+<path fill="#ffe18b" d="M62 60L67 56L84 69L80 74L72 69L65 79L59 74L66 65Z"/>
+<path fill="${dark}" d="M9 58L26 51L42 58L39 75L26 84L12 75Z"/>
+</g><path fill="#fff" d="M71 61L87 37L93 35L74 63Z"/>
+<path fill="${mid}" d="M12 60L26 54V80L15 73Z"/>
+<path fill="#ffd867" d="${enemy?'M17 61L26 67L35 61L33 69L26 75L19 69Z':'M25 57L29 64L36 66L29 69L26 77L23 69L16 66L23 64Z'}"/>`)
+}
+const water=[10,11,15,23,24,29,30,35,36],crates=[13,21,32,39],blocked=new Set([...water,...crates])
+function terrain(i){
+ let x=i%5,y=Math.floor(i/5),seed=(i*137+59)%97
+ if(water.includes(i)){
+ let shore=[[i-5,'M0 0H100L100 8L75 6L53 11L22 6L0 9Z'],[i+5,'M0 100H100V91L72 95L45 90L19 94L0 90Z'],[x?i-1:i,'M0 0V100H7L11 77L6 52L10 15Z'],[x<4?i+1:i,'M100 0V100H91L94 71L90 39L94 19Z']].filter(([a])=>!water.includes(a)).map(([,d])=>'<path fill="#f3d37e" d="'+d+'"/>').join('')
+ return svg(`<path fill="#329ec0" d="M0 0H100V100H0Z"/><path fill="#51c5d6" d="M0 17L81 7L41 49L100 38V86L0 98Z"/><path fill="none" stroke="#dcfff1" stroke-width="4" class="ripple" style="animation-delay:-${seed/40}s" d="M15 30q8 6 16 0q8 6 16 0M51 67q8 6 16 0q8 6 16 0"/>${shore}`)
+ }
+ let details=range(3).map(j=>`<path transform="translate(${10+(seed+j*27)%75} ${18+(seed*3+j*29)%72})" fill="#46733366" d="M0 0L-5 -9L2 -4L7 -12L5 0Z"/>`).join('')
+ if(seed%4===0)details+='<path stroke="#fff7c0" stroke-width="5" d="M70 13V31M61 22H79"/><circle fill="#ffc542" cx="70" cy="22" r="4"/>'
+ if(crates.includes(i))details+='<path fill="#61402666" d="M15 34H89V90H15Z"/><path stroke="#694322" stroke-width="4" fill="#be763d" d="M16 28L24 13H77L85 28V81H16Z"/><path fill="#ffcf72" d="M20 26L26 15H75L81 26Z"/><path fill="#975532" d="M24 37H77V72H24Z"/><path stroke="#683c24" stroke-width="12" d="M23 35L78 75M24 75L78 35"/><path stroke="#f6bc65" stroke-width="8" d="M23 35L78 75M24 75L78 35"/><path stroke="#ffcd75" stroke-width="4" fill="none" d="M20 32H81V77H20Z"/>'
+ return svg(`<path fill="${(x+y)%2?'#9cc55f':'#b0d36b'}" d="M0 0H100V100H0Z"/><path fill="#ffef9c30" d="M0 0H100L0 ${25+seed%60}Z"/>${details}<path d="M100 0H0V100" fill="none" stroke="#345422" opacity=".32" stroke-width="2"/>`)
+}
+const cells=range(50),col=p=>p%5,row=p=>Math.floor(p/5)
+const distance=(a,b)=>Math.abs(col(a)-col(b))+Math.abs(row(a)-row(b))
+const near=p=>[p-5,p-1,p+1,p+5].filter(n=>n>=0&&n<50&&distance(p,n)===1)
+let units,hero,phase,turn,moved,origin,inspect,active,busy=false
+const alive=()=>units.filter(u=>u.hp>0),foes=()=>alive().filter(u=>u.id),at=p=>alive().find(u=>u.pos===p)
+function paths(u,limit=2){
+ const found=new Map([[u.pos,[]]])
+ for(const [p,steps] of found){
+ if(steps.length>=limit)continue
+ for(const n of near(p))if(!found.has(n)&&!blocked.has(n)&&!at(n))found.set(n,steps.concat(n))
+ }
+ return found
+}
+function pursuit(u){
+ const moves=paths(u,50)
+ let best=null
+ for(const p of near(hero.pos)){
+ let route=moves.get(p)
+ if(route&&(!best||route.length<best.length))best=route
+ }
+ return best?best.slice(0,2):[]
+}
+function init(){
+ units=[47,1,7,3].map((pos,id)=>({pos,id,hp:id?6:10,max:id?6:10}))
+ hero=units[0];turn=1;phase='player';moved=false;origin=47;active=0;inspect=null;busy=false
+}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms))
+function place(el,pos){el.style.left=col(pos)*20+'%';el.style.top=row(pos)*10+'%'}
+function setup(){
+ $('menu').close();init()
+ $('land').innerHTML=cells.map(i=>'<div class="terrain">'+terrain(i)+'</div>').join('')
+ $('tiles').innerHTML=cells.map(i=>'<button data-pos="'+i+'"></button>').join('')
+ $('pieces').innerHTML=units.map(u=>'<div id="u'+u.id+'" class="unit">'+figure(u.id)+'<i style="--seg:'+100/u.max+'%"><span id="bar'+u.id+'"></span></i></div>').join('')
+ paint()
+}
+function paint(message){
+ const playing=phase==='player'&&!busy,sel=inspect||hero
+ let reachable=playing&&(!moved||inspect)?paths(sel):new Map([[sel.pos,[]]])
+ const threat=new Set()
+ if(inspect)for(const p of reachable.keys())for(const n of near(p))if(!blocked.has(n))threat.add(n)
+ for(let p of cells){
+ let el=$('tiles').children[p],unit=at(p),target=unit?.id>0&&distance(hero.pos,p)===1
+ el.className=!playing?'':inspect?(sel.pos===p?'active':reachable.has(p)?'enemyRange':threat.has(p)?'danger':''):p===hero.pos?'active':target?'target':reachable.has(p)?'reach':''
+ el.setAttribute('aria-label',(unit?(unit.id?'Vijand '+unit.id:'Held')+' '+unit.hp+' HP':water.includes(p)?'Water':crates.includes(p)?'Kist':reachable.has(p)?'Verplaatsen':'Gras')+', kolom '+(col(p)+1)+', rij '+(row(p)+1))
+ }
+ for(let u of units){
+ const el=$('u'+u.id);el.hidden=!u.hp;place(el,u.pos);el.classList.toggle('current',u.id===active)
+ const bar=$('bar'+u.id);bar.style.width=100*u.hp/u.max+'%';bar.style.background=u.id?'#ff634d':'#65f2eb'
+ }
+ $('life').textContent=hero.hp+' / 10';$('hp').style.width=hero.hp*10+'%'
+ $('undo').textContent=inspect?'Sluiten':'Stap terug'
+ $('undo').disabled=!playing||(!moved&&!inspect)
+ $('end').disabled=!playing||!!inspect
+ $('pause').disabled=!playing
+ let nearby=foes().some(u=>distance(u.pos,hero.pos)===1)
+ let hint=inspect?'Oranje is lopen, rood is aanvalsbereik.':nearby?'Tik op een rode vijand om aan te vallen.':moved?'Geen vijand naast je. Rond je beurt af.':'Tik op een blauw vak om te lopen.'
+ $('msg').innerHTML='<small>'+(inspect?'Vijand '+inspect.id+' · '+inspect.hp+' / 6 HP':(phase==='enemy'?'Vijanden':'Beurt '+turn)+' · '+foes().length+' van 3 over')+'</small>'+(message||hint)
+}
+async function walk(u,path){
+ for(const p of path){u.pos=p;place($('u'+u.id),p);await sleep(175)}
+}
+async function strike(a,b){
+ if(distance(a.pos,b.pos)!==1||!a.hp||!b.hp)return
+ let dx=(col(b.pos)-col(a.pos))*36,dy=(row(b.pos)-row(a.pos))*36
+ let amount=a.id?1:3
+ paint(a.id?'Vijand '+a.id+' valt aan!':'Je valt aan!')
+ $('u'+a.id).animate?.([{transform:'none'},{transform:'translate('+dx+'%,'+dy+'%)',offset:.45},{transform:'none'}],300)
+ await sleep(130)
+ b.hp=Math.max(0,b.hp-amount)
+ let hit=document.createElement('div');hit.className='damage';hit.textContent='−'+amount;place(hit,b.pos);$('pieces').append(hit)
+ $('u'+b.id).animate?.([{filter:'brightness(3)'},{filter:'brightness(1)'}],240)
+ paint(b.hp?('Nog '+b.hp+' HP voor '+(b.id?'vijand '+b.id:'je held')+'.'):(b.id?'Vijand verslagen!':'Je held is verslagen.'))
+ await sleep(505);hit.remove()
+}
+function finish(win){
+ phase='finished';busy=false;paint(win?'Gewonnen!':'Verslagen')
+ $('menu').innerHTML=figure(win?0:1)+'<small>De beek · Level 1</small><h2>'+(win?'Overwinning!':'Verslagen')+'</h2><p>'+(win?'Alle drie de vijanden zijn verslagen in '+turn+' beurten. Je hebt nog '+hero.hp+' HP over.':'Probeer de vijanden één voor één tussen de kisten op te vangen.')+'</p><button class="btn gold" onclick="setup()">Opnieuw spelen</button>'
+ $('menu').showModal()
+}
+async function opponents(){
+ busy=true;phase='enemy';inspect=null;active=-1;paint('De tegenstanders zijn aan zet.')
+ await sleep(350)
+ for(let u of foes()){
+ active=u.id;paint('Vijand '+u.id+' is aan zet.')
+ let path=pursuit(u)
+ await walk(u,path)
+ if(distance(u.pos,hero.pos)===1)await strike(u,hero)
+ if(!hero.hp)return finish(false)
+ await sleep(205)
+ }
+ turn++;origin=hero.pos;moved=false;active=0;phase='player';busy=false;paint()
+}
+function ready(){return !busy&&phase==='player'&&!$('menu').open}
+async function tap(p){
+ if(!ready())return
+ if(inspect){inspect=null;paint();return}
+ let u=at(p)
+ if(u?.id){
+ if(distance(hero.pos,p)!==1){inspect=u;paint();return}
+ busy=true;await strike(hero,u)
+ if(!foes().length)return finish(true)
+ return opponents()
+ }
+ if(u===hero){paint('Je kunt 2 stappen lopen en 1 vak aanvallen.');return}
+ if(blocked.has(p)){paint(water.includes(p)?'Je kunt niet door het water.':'De kist blokkeert dit vak.');return}
+ if(moved){paint('Je hebt al gelopen. Tik op Stap terug om te wijzigen.');return}
+ let path=paths(hero).get(p)
+ if(!path){paint('Kies een blauw vak binnen 2 stappen.');return}
+ busy=true;paint('Je held loopt…');await walk(hero,path);moved=true;busy=false;paint()
+}
+$('tiles').onclick=e=>{let b=e.target.closest('button');if(b)tap(Number(b.dataset.pos))}
+$('end').onclick=()=>{if(ready()&&!inspect)opponents()}
+$('undo').onclick=()=>{if(!ready())return;if(inspect)inspect=null;else if(moved){hero.pos=origin;moved=false}paint()}
+$('pause').onclick=()=>{
+ if(!ready())return
+ $('menu').innerHTML=figure(0)+'<small>Level 1 · De beek</small><h2>Vouwridders</h2><p>Versla de drie rode ridders. Tik op een blauw vak om maximaal twee stappen te lopen. Water en kisten blokkeren de weg.</p><p>Tik op een vijand direct naast je om aan te vallen. Dat kan alleen recht vooruit, achteruit of opzij. Je slag kost de vijand 3 HP en sluit je beurt af.</p><p>Elke vijand loopt maximaal twee stappen en doet 1 schade. Tik op een vijand op afstand om zijn bereik te zien.</p><button class="btn gold" onclick="$(\'menu\').close()">Verder spelen</button><button class="plain" onclick="setup()">Opnieuw beginnen</button>'
+ $('menu').showModal()
+}
+$('menu').oncancel=e=>{if(phase==='finished')e.preventDefault()}
+setup()
+</script></body></html>
