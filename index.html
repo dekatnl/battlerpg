@@ -246,7 +246,7 @@ dialog .portrait+small{font-size:12px;margin:10px 0}
 [data-q="0"] .damage,.still .damage{transform:translateY(-18px)}
 .still *{animation:none!important;transition:none!important}
 @media(max-height:710px){.cover .btn{min-height:42px}.stage{max-width:min(100%,42dvh)}.cover h1{font-size:37px}}
-</style></head>
+.btn.quest{display:grid;grid-template-columns:1fr auto;gap:3px;text-align:left;white-space:normal;height:auto;padding:10px 12px}.quest b{color:#995416;letter-spacing:1px}.quest em{grid-column:1/-1;font:600 12px/1.3 system-ui}.quest:disabled{opacity:.68}</style></head>
 <body><section id="book"></section><div id="warning"></div><main>
 <header><div><small>Level 1 · De beek</small><h1>Vouwridders</h1></div><div id="team"><button id="h0"></button><button id="h1"></button></div><button class="btn" id="pause" aria-label="Pauze en uitleg">Ⅱ</button></header>
 <div id="goal"></div><div id="frame"><div id="map"><div id="land"></div><div id="tiles"></div><div id="pieces"></div></div>
@@ -612,7 +612,8 @@ function damage(a,b,special=false,counter=false){
  if(special&&m===113)power+=Math.floor(a.power*.18);if(linked(a))power+=2;if(weather(m)==="Nacht"&&distance(a.pos,b.pos)===1)power++
  if(a.role==='gear'&&high(a.pos))power++
  if(special&&['light','halo','moth','scribe','bell','mirror'].includes(castRole()))return power
- return Math.max(1,(counter?Math.ceil(power/2)+(a.role==='knight'?1:0):power)-(b.guard?3:0)-Math.ceil((b.armor||0)*(m===113&&trip.z===2&&a.role==='boss'?.5:1)))
+ let raw=Math.max(1,(counter?Math.ceil(power/2)+(a.role==='knight'?1:0):power)-(b.guard?3:0)-Math.ceil((b.armor||0)*(m===113&&trip.z===2&&a.role==='boss'?.5:1)))
+ return a.enemy&&!b.enemy&&m!==113&&!arenaMode(m)?Math.max(1,Math.round(raw*(.75+s.tactics*.25))):raw
 }
 const retaliates=(a,b)=>b.hp>damage(a,b)&&!b.ice&&hits(b,a).length>0
 function preview(p,special){
@@ -749,7 +750,7 @@ if(live){
 function pref(k,v,paused){opts[k]=v;applyPrefs();settings(paused)}
 function adjust(k,input){opts[k]=+input.value;input.previousElementSibling.textContent=input.value+'%';if(k==='music')tune(track);applyPrefs()}
 function settings(paused=false){
- let html='<small>Vouwridders · v0.95</small><h2>Instellingen</h2>'+['music','fx'].map((k,i)=>'<label class="volume">'+(i?'Effecten':'Muziek')+'<b>'+opts[k]+'%</b><input type="range" min="0" max="100" value="'+opts[k]+'" oninput="adjust(\''+k+'\',this)" onchange="effect(\'magic\')"></label>').join('')+'<p>Grafische kwaliteit</p><div class="facilities">'+['Spaarstand','Normaal','Hoog','Ultra'].map((n,i)=>btn(n,'pref(\'quality\','+i+','+paused+')',opts.quality===i?'gold':'')).join('')+'</div><p>Gevechtssnelheid</p><div class="row">'+[1,1.5,2].map(n=>btn(n+'×','pref(\'speed\','+n+','+paused+')',opts.speed===n?'gold':'')).join('')+'</div>'+btn('Minder beweging · '+(opts.still?'aan':'uit'),'pref(\'still\','+!opts.still+','+paused+')')+btn(paused?'Verder spelen':'Hoofdmenu',paused?'dlg.close()':'home()','gold')
+ let html='<small>Vouwridders · v1.0</small><h2>Instellingen</h2>'+['music','fx'].map((k,i)=>'<label class="volume">'+(i?'Effecten':'Muziek')+'<b>'+opts[k]+'%</b><input type="range" min="0" max="100" value="'+opts[k]+'" oninput="adjust(\''+k+'\',this)" onchange="effect(\'magic\')"></label>').join('')+'<p>Grafische kwaliteit</p><div class="facilities">'+['Spaarstand','Normaal','Hoog','Ultra'].map((n,i)=>btn(n,'pref(\'quality\','+i+','+paused+')',opts.quality===i?'gold':'')).join('')+'</div><p>Gevechtssnelheid</p><div class="row">'+[1,1.5,2].map(n=>btn(n+'×','pref(\'speed\','+n+','+paused+')',opts.speed===n?'gold':'')).join('')+'</div>'+btn('Minder beweging · '+(opts.still?'aan':'uit'),'pref(\'still\','+!opts.still+','+paused+')')+btn(paused?'Verder spelen':'Hoofdmenu',paused?'dlg.close()':'home()','gold')
  if(paused)pop(html);else page('<section class="config">'+html+'</section>')
 }
 function saveTitle(a){return 'Lv '+Math.min(9999,1+Math.floor(a.xp/100))+' · '+a.done.length+'/107 · '+a.gold+' goud'}
@@ -772,11 +773,11 @@ function checkFile(raw){
  if(typeof v==='string')requireValid(v.length<=200&&!/[<>&"\\`]/.test(v))
  return v})
  let a=data.data
- requireValid(data.game==='Vouwridders'&&data.format===1&&[9,95].includes(a.v))
+ requireValid(data.game==='Vouwridders'&&data.format===1&&[9,95,100].includes(a.v))
  const int=(x,n)=>Number.isInteger(x)&&x>=0&&x<n
  const list=(l,n)=>Array.isArray(l)&&l.every(x=>int(x,n))
  const obj=o=>o&&typeof o==='object'&&!Array.isArray(o)
- requireValid(int(a.xp,1e12)&&int(a.gold,1e12)&&list(a.done,113)&&list(a.bag,gear.length)&&list(a.fallen,36)&&list(a.ends,3)&&list(a.jobs,100)&&list(a.secrets,113))
+ if(a.records!=null)requireValid(obj(a.records)&&Object.values(a.records).every(r=>obj(r)&&int(r.best,1e8)));if(a.tactics!=null)requireValid(int(a.tactics,3));requireValid(int(a.xp,1e12)&&int(a.gold,1e12)&&list(a.done,113)&&list(a.bag,gear.length)&&list(a.fallen,36)&&list(a.ends,3)&&list(a.jobs,100)&&list(a.secrets,113))
  requireValid(a.worn.length===36&&a.worn.every(r=>r.length===3&&r.every(j=>j===-1||a.bag.includes(j)))&&list(a.spells,36)&&a.spells.length===36)
  for(let k of ['forge','practice','paths','links','ranks','asc','choice','runes','wins','codex','post'])requireValid(obj(a[k]))
  for(let k of ['forge','practice','paths','links','ranks','asc','choice','runes','wins'])requireValid(Object.values(a[k]).every(Number.isFinite))
@@ -810,6 +811,39 @@ function medals(a){
  let f=a.metrics||{},p=a.post
  return [['De eerste stap',a.done.includes(0)],['Kasteelheer',a.done.includes(20)],['Kroonloos',a.ends.length>0],['Drie lotsbestemmingen',a.ends.length===3],['Schatbewaarder',a.bag.length>=25],['Meestersmid',Object.values(a.forge).includes(5)],['Verbonden',Object.values(a.links).some(n=>n>=10)],['Arenaheld',Object.keys(a.wins).length>=3],['Ongeschonden',f.clean>0],['Oppermachtig',f.ult>=10],['Achter het papier',p.cleared>=1],['Zeven zegels',p.cleared>=35],['De eerste vlek',p.cleared===40],['De laatste trede',p.floor>=101],['Herboren',Object.keys(p.birth).length>0],['Eeuwig',a.xp>=999800]]
 }
+const letters=[
+ ['Mira aan Kael','Ik kwam vandaag voor die ene minuut met mijn vader. Ik had een lijst van twaalf vragen bij me. Hij wees naar mijn mouw. Er zat een gat in.','Hij heeft de hele minuut zitten naaien. Toen de deur sloot, zat de naald er nog in.','Morgen leer ik het zelf. Kom je langs? Neem die versleten mantel mee.'],
+ ['De bakker van Valoria aan de raad','Er staat sinds dinsdag een jongeman in mijn zaak die beweert dat hij vroeger een kroon droeg. Hij wil het nachtwerk doen.','De eerste ochtend had hij alle broden precies even groot gemaakt. De tweede ochtend vroeg hij wie er thuis met z’n zessen waren.','Als jullie hem zoeken, hij heeft tot de middag vrij. Laat hem slapen.'],
+ ['Lio aan Ayla','We hebben de laatste scherf aan de veerman gegeven. Hij vaart alleen. Ik dacht pas op de terugweg dat zijn lantaarn dus altijd donker zou blijven.','Vannacht zag ik vanaf de brug zeven kleine lichtjes op het water. Hij had de hele kade uitgenodigd.','Er is nog plek voor twee. Neem jij het verhaal mee over die keer dat we de maan lieten vallen?']
+]
+function afterword(i){
+ let [by,...lines]=letters[i]
+ page('<small>Een jaar later · '+endings[i][0]+'</small><h2>'+by+'</h2><div class="card story" style="text-align:left;font:italic 1.1rem/1.55 Georgia,serif">'+lines.map(t=>'<p>'+t+'</p>').join('')+'<center>❦</center></div>'+btn('Naar de postgame','postHome()','gold')+btn('Wereldkaart','world()'))
+}
+const modes=['Verhaal','Klassiek','Veteraan']
+function chooseMode(n){s.tactics=n;save();quests()}
+function rating(i){return (has(i)?1:0)+((s.records[i]?.safe)?1:0)+((s.records[i]?.swift)?1:0)}
+function stars(i){return '★'.repeat(rating(i))+'☆'.repeat(3-rating(i))}
+function recordMission(){
+ let i=routeBase(m),r=s.records[i]??={best:999999},before=Number(!!r.safe)+Number(!!r.swift)
+ r.safe ||= !units.some(u=>!u.enemy&&!u.hp)
+ r.swift ||= turn<=8
+ r.best=Math.min(turn,r.best)
+ let bonus=40*(Number(r.safe)+Number(r.swift)-before)
+ s.gold+=bonus
+ return '<p>'+stars(i)+' · Record '+r.best+' rondes'+(bonus?' · +'+bonus+' goud':'')+'</p>'
+}
+function quests(c=chapter){
+ let all=range(15).flatMap(j=>range(7).map(k=>chapterStart(j)+k)).concat([56,57])
+ let list=all.filter(i=>region(i)===c)
+ let rows=list.map(i=>{
+ let secret=i===56||i===57, locked=!dev&&(secret?!s.secrets.includes(i):i&&!has(need[i])),r=s.records[i]
+ let tip=secret&&locked?'Zoek de ster in '+missions[i===56?40:51][1]:locked?'Eerst '+missions[routeAt(need[i])][1]:r?'Beste tijd · '+r.best+' rondes · '+(r.safe?'': 'zonder verlies ')+(r.swift?'':'≤ 8'):''
+ return '<button class="btn quest" '+(locked?'disabled':'')+' onclick="navigate('+c+');brief('+i+')"><span>'+(secret?'✦ ':[2,5].includes(i-chapterStart(c))?'★ ':'')+(secret&&locked?'Geheim pad':missions[routeAt(i)][1])+'</span><b>'+stars(i)+'</b>'+(tip?'<em>'+tip+'</em>':'')+'</button>'
+ }).join('')
+ page('<small>Campagne · '+all.reduce((a,i)=>a+rating(i),0)+' / 321 ★</small><h2>Missieboek</h2><div class="row">'+(c?btn('‹','quests('+(c-1)+')'):'')+btn('Hoofdstuk '+(c+1),'navigate('+c+')','gold')+(c<14&&chapterOpen(c+1)?btn('›','quests('+(c+1)+')'):'')+'</div>'+rows+'<div class="card">Verdien één ster voor winst, één voor winst zonder uitvallers en één voor winst binnen acht rondes. De twee extra sterren leveren elk één keer 40 goud op. Je mag ze apart behalen.</div><h3>Campagne</h3><div class="row">'+modes.map((name,n)=>btn(name,'chooseMode('+n+')',s.tactics===n?'gold':'')).join('')+'</div><p>'+['Je helden krijgen 25% minder schade.','Standaardschade zoals in v0.95.','Je helden krijgen 25% meer schade.'][s.tactics]+'</p>'+btn('Wereldkaart','world()'))
+}
+
 function journal(i=0){
  let a=i?read(i):s
  if(!a)return
@@ -837,7 +871,7 @@ function scenery(){
 }
 function home(){
  dev=false
- page('<div class="cover"><small>✦ &nbsp; De gebroken kroon &nbsp; ✦</small><h1>Vouwridders</h1>'+scenery()+'<section>'+([1,2,3].some(read)?btn('Verder spelen','slots(false)','gold'):'')+btn('Nieuw avontuur','slots(true)',[1,2,3].some(read)?'':'gold')+'<div class="row">'+btn('Instellingen','settings()')+btn('Back-ups','backups()')+'</div><button class="secret" onclick="devMenu()">Devmodus · alle kaarten</button><small>Valoria &nbsp; ◆ &nbsp; v0.95</small></section></div>')
+ page('<div class="cover"><small>✦ &nbsp; De gebroken kroon &nbsp; ✦</small><h1>Vouwridders</h1>'+scenery()+'<section>'+([1,2,3].some(read)?btn('Verder spelen','slots(false)','gold'):'')+btn('Nieuw avontuur','slots(true)',[1,2,3].some(read)?'':'gold')+'<div class="row">'+btn('Instellingen','settings()')+btn('Back-ups','backups()')+'</div><button class="secret" onclick="devMenu()">Devmodus · alle kaarten</button><small>Valoria &nbsp; ◆ &nbsp; v1.0</small></section></div>')
 }
 
 function slots(fresh){page('<h2>'+(fresh?'Nieuw avontuur':'Verder spelen')+'</h2><small>Kies een opslagplaats</small>'+[1,2,3].map(i=>{let a=read(i);return btn(i+' · '+(a?(a.b?(a.b.m===113?a.b.title:missions[a.b.m][1])+' · ronde '+a.b.turn:a.done.length+'/107 missies · '+a.gold+' goud'):'Leeg'),fresh?(a?'confirmNew('+i+')':'start('+i+')'):a?'resume('+i+')':'start('+i+')')}).join('')+btn('Terug','home()'))}
@@ -1137,7 +1171,7 @@ function throne(){
 function resolveCrown(i){if(!s.ends.includes(i))s.ends.push(i);s.pending=false;save();epilogue(i)}
 function epilogue(i){
  let a=endings[i],echo=[s.choice[59]===1?'Nahla opent de muntkamer voor de stad.':'De karavaan brengt water naar de grens.',s.choice[66]===1?'Kael bewaart de sleutel van de trap.':'Ibis leest de eerste naam voor.',s.choice[73]===1?'Bij de rivier branden de lampen nog.':'De raad leest de namen van de vermisten.']
- page('<small>Einde '+(i+1)+' · '+s.ends.length+'/3 ontdekt</small><h2>'+a[0]+'</h2><div class="ending">'+[0,1,11,24].map(n=>sprite(roles[n])).join('')+'</div><div class="card story">'+a.slice(1).map(t=>'<p>'+t+'</p>').join('')+'<hr>'+echo.join(' ')+'</div><small>Vouwridders · Einde van de kronieken</small>'+btn('De wereld achter het papier','postHome()','gold')+btn('Terug naar Eldoria','world()'))
+ page('<small>Einde '+(i+1)+' · '+s.ends.length+'/3 ontdekt</small><h2>'+a[0]+'</h2><div class="ending">'+[0,1,11,24].map(n=>sprite(roles[n])).join('')+'</div><div class="card story">'+a.slice(1).map(t=>'<p>'+t+'</p>').join('')+'<hr>'+echo.join(' ')+'</div><small>Vouwridders · Einde van de kronieken</small>'+btn('✉ Een jaar later','afterword('+i+')','gold')+btn('De wereld achter het papier','postHome()')+btn('Terug naar Eldoria','world()'))
 }
 function showBook(){pop('<h2>De kronieken</h2><p>Speel Het laatste licht opnieuw om de andere eindes te ontdekken.</p>'+endings.map((a,i)=>s.ends.includes(i)?btn(a[0],'epilogue('+i+')','gold'):'<p>◆ Einde '+(i+1)+' · verborgen</p>').join('')+btn('Terug','dlg.close()'))}
 function skyAtlas(q){
@@ -1146,7 +1180,7 @@ function skyAtlas(q){
 }
 
 function azInit(){
- postInit();s.v=95;s.metrics??={};s.ends??=[];s.pending??=false;s.choice??={};s.ranks??={};s.asc??={};s.runes??={};s.codex??={};s.wins??={};s.travel??=null
+ postInit();s.v=100;s.records??={};s.tactics??=1;s.metrics??={};s.ends??=[];s.pending??=false;s.choice??={};s.ranks??={};s.asc??={};s.runes??={};s.codex??={};s.wins??={};s.travel??=null
 }
 function decision(i){
  let f=forks[i]
@@ -1436,7 +1470,7 @@ function atlas(){
  if(chapter===2)art=art.replace('#b3c274','#6e996b').replace('#f3d9a1','#aac88e').replace('#64afba','#386e83').replace('</svg>','<g>'+range(18).map(i=>tree(18+(i*83)%320,48+(i*53)%384)).join('')+'</g></svg>')
  if(chapter>=5)art=chapter>=11?skyAtlas(chapter-11):chapter>=8?desert():mapNorth()
  let hidden=[56,57].filter(i=>region(i)===chapter&&(dev||s.secrets.includes(i))).map(i=>btn('✦ '+missions[i][1]+(has(i)?' ✓':''),'brief('+i+')','gold')).join('')
- page('<small>'+(dev?'DEV · Geen opslag':'Hoofdstuk '+['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII','XIII','XIV','XV'][chapter])+' · '+s.done.filter(i=>i>=start&&i<start+7).length+'/7 · Lv '+level()+' · '+s.gold+' goud</small><h2>'+['De vlucht uit Valoria','Een koning zonder kroon','De laatste wachters','Het fluisterende woud','Bloed tussen de bomen','De bevroren troon','Onder het ijs','Het hart van de draak','De stad van as','De begraven herinnering','De prijs van de waarheid','Boven de wolken','De gevallen helden','De gebroken kroon','Het laatste licht'][chapter]+'</h2><div class="row tabs">'+tabs+'</div><div class="route">'+art+pins+'</div>'+hidden+'<div class="row">'+btn('Helden','teamPage()','gold')+btn('Tas','inventory()')+btn('Winkel','shop()')+'</div><small>★ Zijmissie '+(!dev&&chapter<14&&!has(start+6)?'· Volgende kaart na '+missions[start+6][1]:'')+'</small>'+(ownedCastle()?btn('Het bolwerk','keep()','gold'):'')+(unlocked()?btn('✦ Postgame · '+s.post.cleared+'/40','postHome()','gold'):'')+(s.ends.length?btn('De kronieken · '+s.ends.length+'/3','showBook()','gold'):'')+btn('Ridderboek · statistieken','journal()')+(s.iron?'<small>Eeuwige eed · '+(s.fallen.map(i=>names[i]).join(', ')||'Geen verliezen')+'</small>':btn('Optie · permanente dood','iron()'))+btn(dev?'Devmodus verlaten':'Hoofdmenu','home()'))
+ page('<small>'+(dev?'DEV · Geen opslag':'Hoofdstuk '+['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII','XIII','XIV','XV'][chapter])+' · '+s.done.filter(i=>i>=start&&i<start+7).length+'/7 · Lv '+level()+' · '+s.gold+' goud</small><h2>'+['De vlucht uit Valoria','Een koning zonder kroon','De laatste wachters','Het fluisterende woud','Bloed tussen de bomen','De bevroren troon','Onder het ijs','Het hart van de draak','De stad van as','De begraven herinnering','De prijs van de waarheid','Boven de wolken','De gevallen helden','De gebroken kroon','Het laatste licht'][chapter]+'</h2><div class="row tabs">'+tabs+'</div><div class="route">'+art+pins+'</div>'+hidden+'<div class="row">'+btn('Helden','teamPage()','gold')+btn('Tas','inventory()')+btn('Winkel','shop()')+'</div><small>★ Zijmissie '+(!dev&&chapter<14&&!has(start+6)?'· Volgende kaart na '+missions[start+6][1]:'')+'</small>'+(ownedCastle()?btn('Het bolwerk','keep()','gold'):'')+(unlocked()?btn('✦ Postgame · '+s.post.cleared+'/40','postHome()','gold'):'')+(s.ends.length?btn('De kronieken · '+s.ends.length+'/3','showBook()','gold'):'')+btn('Missieboek · '+modes[s.tactics],'quests()','gold')+btn('Ridderboek · statistieken','journal()')+(s.iron?'<small>Eeuwige eed · '+(s.fallen.map(i=>names[i]).join(', ')||'Geen verliezen')+'</small>':btn('Optie · permanente dood','iron()'))+btn(dev?'Devmodus verlaten':'Hoofdmenu','home()'))
 }
 function teamPage(){
  page('<h2>De reisgenoten</h2><small>Lv '+level()+' · '+s.xp%100+'/100 XP · '+s.gold+' goud</small>'+btn('Naar de kaart','world()')+range(count()).map(i=>{
@@ -1469,7 +1503,7 @@ function formation(i,reset=true){if(mandatory(i)!=null&&!fieldable(mandatory(i))
 function toggleHero(i,j){if(party.includes(j))party=party.filter(x=>x!==j);else{if(party.length===missions[i][6].length)party.pop();party.push(j)}formation(i,false)}
 
 function talk(line){let [n,t]=line.split('|');return '<div class="portrait">'+sprite(n==='De Schrijver'?'author':n==='Varek'||n==='Orven'?'boss':n==='Mo'?'civil':roles[names.indexOf(n)])+'</div><small>'+n+'</small><p class="speech">“'+t+'”</p>'}
-function brief(i,chosen=false){if(!chosen&&forks[i]){if(s.choice[i]==null)return decision(i);i=routeAt(i)}let a=missions[i];pop('<small>'+a[0]+' · '+a[2]+' × '+a[3]+'</small><h2>'+a[1]+'</h2>'+talk(a[13])+'<p>'+a[9]+'</p>'+(siege(i)?'<p>Tik op een houten barricade in de muur binnen je bereik. Open minstens één doorgang om te winnen.</p>':'')+(i===83?'<p>Tip · Rust Glasregen uit en raak meerdere doelen tegelijk.</p>':'')+(i>=35&&i<58?'<p>Tik op een houten kist binnen bereik om die open te breken. Een ster verbergt een route. Win daarna de missie.</p>':'')+'<p>'+forecast(i)+'</p><p>'+((has(routeBase(i))||arenaMode(i)&&s.wins[i])?'Herhaling · halve beloning':a[10]+' goud · '+a[11]+' XP · '+a[12])+'</p>'+btn('Kies je team','formation('+i+')','gold')+btn('Wereldkaart','world()'))}
+function brief(i,chosen=false){if(!chosen&&forks[i]){if(s.choice[i]==null)return decision(i);i=routeAt(i)}let a=missions[i];pop('<small>'+a[0]+' · '+a[2]+' × '+a[3]+'</small><h2>'+a[1]+'</h2>'+talk(a[13])+'<p>'+a[9]+'</p>'+(siege(i)?'<p>Tik op een houten barricade in de muur binnen je bereik. Open minstens één doorgang om te winnen.</p>':'')+(i===83?'<p>Tip · Rust Glasregen uit en raak meerdere doelen tegelijk.</p>':'')+(i>=35&&i<58?'<p>Tik op een houten kist binnen bereik om die open te breken. Een ster verbergt een route. Win daarna de missie.</p>':'')+(i!==113&&!arenaMode(i)?'<p>'+stars(routeBase(i))+' · '+modes[s.tactics]+' · Bonus voor geen uitvallers en voor winst binnen 8 rondes</p>':'')+'<p>'+forecast(i)+'</p><p>'+((has(routeBase(i))||arenaMode(i)&&s.wins[i])?'Herhaling · halve beloning':a[10]+' goud · '+a[11]+' XP · '+a[12])+'</p>'+btn('Kies je team','formation('+i+')','gold')+btn('Wereldkaart','world()'))}
 function checkpoint(){if(!busy&&phase==='player'){s.b={m,turn,units,active,marks,broken,treasure,counts,trip:m===113?trip:null,title:d[1]};save()}}
 function battle(index,load=false,picks=null){tune("war");counts=load&&s.b.counts?s.b.counts:{magic:0,ult:0,duo:0};extra=false;
  dlg.close();book.hidden=true;document.querySelector('main').hidden=false
@@ -1539,7 +1573,7 @@ function finish(win){logBattle(win);effect(win?'win':'loss');
  phase='finished';busy=false;paint(win?'Gewonnen!':'Verslagen')
  if(m===113)return finishPost(win)
  let old=level(),repeat=has(routeBase(m))||!!s.wins[m],gold=Math.floor(d[10]/(repeat?2:1))+(has(3)?10:0),xp=Math.floor(d[11]/(repeat?2:1))
- let report='';if(win){report=unlockPrize()+(arenaMode(m)?'':recordLosses());for(let u of units)if(u.enemy&&!u.hp){let key=u.name.replace(/ III?$/,'');if(s.codex[key])s.codex[key].kills++}if(treasure&&!s.secrets.includes(secretAt(m))){s.secrets.push(secretAt(m));report+='<p>Geheime route ontdekt · '+missions[secretAt(m)][1]+'</p>'}earnBonds();if(!dev&&[34,41,48,55,64,71,78,91,98,105].includes(m))chapter=region(m)+1;if(!dev&&m===20)chapter=3;if(!dev&&m===27)chapter=4;if(!dev&&m===6)chapter=1;if(!dev&&m===13)chapter=2;s.gold+=gold;s.xp+=xp;if(!repeat&&!arenaMode(m))s.done.push(routeBase(m))}
+ let report='';if(win){report=unlockPrize()+(arenaMode(m)?'':recordLosses());for(let u of units)if(u.enemy&&!u.hp){let key=u.name.replace(/ III?$/,'');if(s.codex[key])s.codex[key].kills++}if(treasure&&!s.secrets.includes(secretAt(m))){s.secrets.push(secretAt(m));report+='<p>Geheime route ontdekt · '+missions[secretAt(m)][1]+'</p>'}earnBonds();if(!dev&&[34,41,48,55,64,71,78,91,98,105].includes(m))chapter=region(m)+1;if(!dev&&m===20)chapter=3;if(!dev&&m===27)chapter=4;if(!dev&&m===6)chapter=1;if(!dev&&m===13)chapter=2;s.gold+=gold;s.xp+=xp;if(!repeat&&!arenaMode(m))s.done.push(routeBase(m));if(!arenaMode(m))report+=recordMission()}
  if(win&&m===112)s.pending=true;delete s.b;save()
  pop('<small>'+d[1]+' · Ronde '+turn+'</small><h2>'+(win?'Overwinning!':'Verslagen')+'</h2>'+(win?talk(d[14])+(finalStories[m-85]?.[3]?talk(finalStories[m-85][3]):'')+report+'<div class="card">+'+gold+' goud · +'+xp+' XP<br>Groepslevel '+level()+(old!==level()?' ↑':'')+' · '+s.xp%100+'/100 XP'+(repeat?'':'<br>Gevonden · '+d[12]+(m===1?'<br>Finn sluit zich aan!':m===4?'<br>Liora sluit zich aan!':m===7?'<br>Bram sluit zich aan!':m===10?'<br>Nyx sluit zich aan!':m===14?'<br>Rowan sluit zich aan!':m===17?'<br>Freya sluit zich aan!':m===18?'<br>Pip sluit zich aan!':m===21?'<br>Sora sluit zich aan!':m===24?'<br>Bjorn sluit zich aan!':m===28?'<br>Zara sluit zich aan!':m===31?'<br>Elara sluit zich aan!':({35:'<br>Ylva sluit zich aan!',38:'<br>Tor sluit zich aan!',42:'<br>Nim sluit zich aan!',49:'<br>Runa sluit zich aan!',52:'<br>Vesper sluit zich aan!'})[m]||''))+'</div>'+(m===78?'<p>Hoofdstuk XI voltooid · De luchtbrug is open.</p>':m===55?'<p>Hoofdstuk VIII voltooid · Azareth wacht.</p>':m===34?'<p>Hoofdstuk V voltooid · De weg naar Nordheim wacht.</p>':m===27?'<p>Hoofdstuk IV voltooid!</p>':m===20?'<p>Hoofdstuk III voltooid · Het bolwerk is van jullie!</p>':m===13?'<p>Hoofdstuk II voltooid · Het woud is geopend.</p>':m===6?'<p>Hoofdstuk I voltooid. De weg naar de hoofdstad ligt open.</p>':''): '<p>'+d[9]+'</p>'+btn('Opnieuw','formation(m)','gold'))+btn(m===112&&win?'Kies het einde':'Wereldkaart','world()','gold'))
 }
